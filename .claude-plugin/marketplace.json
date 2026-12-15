@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "tollpoint",
-      "description": "Design-stage gates for agent work: intent, spec, and plan with read-only critics, approved in chat, then a review against the spec's acceptance criteria.",
+      "description": "Design-stage gates for agent work: intent, spec, and plan with read-only critics, approved in chat or by an optional delegated gate-keeper, then a review against the spec's acceptance criteria.",
       "source": "./"
     }
   ]

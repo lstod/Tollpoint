@@ -1,11 +1,11 @@
 ---
 name: tollpoint-plan
-description: Turns an approved .tollpoint/<slug>/spec.md into a plan.md listing the files that change and ordered tasks, each tied to acceptance criteria and a verification, plus risks, proof, and rollback, and records Gate 3 when the user approves in chat. Use when the user says write the plan, plan this, how do we build it, move an approved spec to the plan, or approves a plan.
+description: Turns an approved .tollpoint/<slug>/spec.md into a plan.md listing the files that change and ordered tasks, each tied to acceptance criteria and a verification, plus risks, proof, and rollback, and records Gate 3 when the user approves in chat, or dispatches the gate-keeper when Gate 3 is delegated in .tollpoint/_gatekeeper.md. Use when the user says write the plan, plan this, how do we build it, move an approved spec to the plan, or approves a plan.
 ---
 
 # tollpoint-plan
 
-Stage 3 of Tollpoint. Reads `.tollpoint/<slug>/spec.md` (approved) and `intent.md`, and writes `plan.md` in the same folder. Gate 3 (plan approved) belongs to the person in the chat, never to this skill. Nothing here is committed. After Gate 3, build however you like, then run `tollpoint-review`.
+Stage 3 of Tollpoint. Reads `.tollpoint/<slug>/spec.md` (approved) and `intent.md`, and writes `plan.md` in the same folder. Gate 3 (plan approved) belongs to the person in the chat, or to the gate-keeper they delegated it to in writing (see "Delegated Gate 3"), never to this skill. Nothing here is committed. After Gate 3, build however you like, then run `tollpoint-review`.
 
 ## Work folder
 
@@ -44,7 +44,7 @@ The input is a slug (`/tollpoint-plan tag-ideas`). If none is given and `$root/.
    Number `T1..n` with no gaps. `Depends on` is `none` or earlier task IDs. Write a pipe inside a field as `\|`.
 6. **Fill in the rest** of the template below, keeping every heading in order and removing the guidance lines.
 7. **Check coverage yourself:** list every `AC-n` in the spec and confirm each appears in a task's `ACs:` field. Fix any gap before reporting.
-8. **Report** to the user: the file path, the number of tasks and files, any `scope creep:` rows, any `manual:` verifications, and the next step: Gate 3.
+8. **Report** to the user: the file path, the number of tasks and files, any `scope creep:` rows, any `manual:` verifications, and the next step: Gate 3. If Gate 3 is delegated, run "Delegated Gate 3" now and add its outcome to the report instead.
 
 ## Template
 
@@ -80,19 +80,31 @@ Commands and expected results that show the spec is met.
 How to undo this change if it ships and misbehaves.
 
 ## Revision log
-Gate 3 approval is the first line.
+Gate 3 approval is the first line, after any delegated revise rounds.
 ```
 
-`Spec approved:` is the date on the spec's Gate 2 line.
+`Spec approved:` is the date on the spec's Gate 2 approval line.
 
 ## Gate 3
 
 The user reviews the plan in chat and approves it. When they say so explicitly, in one change:
 
 - `- Status: approved`
-- a first `## Revision log` line: `- YYYY-MM-DD: Gate 3 approved by <name> in chat.`
+- a first `## Revision log` line (after any delegated revise rounds): `- YYYY-MM-DD: Gate 3 approved by <name> in chat.`
 
 Silence, "carry on", or starting to build from the plan is not approval. If the spec has gone back to `draft` since the plan was written, approval waits for Gate 2 again.
+
+## Delegated Gate 3
+
+Optional. Run the delegation check in `tollpoint-gatekeeper` ("Delegation check", `../tollpoint-gatekeeper/SKILL.md` from this file) for Gate 3 and this slug. If it fails, Gate 3 stays with the user; when a brief exists but fails the check, say which check failed in the report.
+
+1. **Dispatch the gate-keeper** as `tollpoint-gatekeeper` says ("Dispatch"), with `Gate 3`, the brief's path, the plan's path, and the round number (1 on the first pass).
+2. **Apply the decision:**
+   - `approve`: in one change, set `- Status: approved`, add the line `- YYYY-MM-DD: Gate 3 approved by gate-keeper (delegated by <name>)[, stand-in], round <n>.`, and add each `RESIDUAL RISKS` item to `## Risks and mitigations`. If the spec has gone back to `draft`, change nothing: Gate 2 comes first.
+   - `revise`: make every `REQUIRED CHANGES` item, add the line `- YYYY-MM-DD: Gate 3 round <n> revise by gate-keeper (delegated by <name>); <changes in one line>. Status stays draft.` to `## Revision log`, re-check AC coverage (Step 7), and dispatch again with round `n+1`. A required change that needs a different AC is a spec revision, not a plan edit: stop and follow tollpoint-spec's revision rules.
+   - `not delegated`, or any other decision: change nothing and put Gate 3 to the user.
+3. **Round limit.** Once the brief's `- Max rounds:` (default 3) rounds have ended in `revise`, stop and put Gate 3 to the user, with every round's required changes.
+4. **Report** the decision, the round, the residual risks, and that the user can still overturn it in chat.
 
 ## Done when
 
