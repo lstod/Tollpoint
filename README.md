@@ -42,25 +42,31 @@ Each of the three design stages writes nothing until the previous gate has passe
 | [`code-reviewer`](agents/code-reviewer.md) | `tollpoint-review` | Reviews a branch diff for bugs, security problems, and compliance with the spec and plan. Returns one-line findings and a per-AC table (met, unmet, or later). Never approves or merges. |
 | [`gate-keeper`](agents/gate-keeper.md) | `tollpoint-intent`, `tollpoint-spec`, `tollpoint-plan`, `tollpoint-gatekeeper` | Only when a brief delegates the gate. Decides Gate 1, 2 or 3, or a mid-run ruling, on the delegating person's behalf, within the brief's hard rules. Returns a fixed decision block; the calling skill applies and records it. |
 
-All four agents are read-only. For the two critics and the code-reviewer, `tools: Read, Grep, Glob` enforces this in Claude Code. The gate-keeper also has `Bash`, because settling a gate sometimes needs a read-only command (a test run into a scratch directory, a `SELECT`), so its own instructions keep it read-only. In Cursor, `readonly: true` is advisory only, so for every agent the instructions are what keep it read-only.
+All four agents are read-only. In Claude Code, `tools: Read, Grep, Glob` enforces this. In Cursor, `readonly: true` is advisory only, so the agents' own instructions are what keep them read-only. One exception is opt-in: a brief with `- Commands: read-only` has the gate-keeper's instructions run by a generic subagent with a shell, so it can run commands that change nothing. Its instructions are then the only thing keeping it read-only.
 
 ## Delegating gates (optional)
 
-By default nothing is delegated. To let a run continue without stopping for you, write a brief at `.tollpoint/_gatekeeper.md`, with `tollpoint-gatekeeper` or by hand from [`templates/gatekeeper-brief.md`](templates/gatekeeper-brief.md). The brief is the setting. Its header must hold all three fields:
+By default nothing is delegated. To let a run continue without stopping for you, write a brief at `.tollpoint/_gatekeeper.md`, with `tollpoint-gatekeeper` or by hand from [`templates/gatekeeper-brief.md`](templates/gatekeeper-brief.md). The brief is the setting. Its header must hold these four fields, filled in:
 
 ```markdown
-- Delegated by: <your name>
+- Delegated by: Sam
 - Gates: 1, 2, 3, rulings
-- Date: YYYY-MM-DD
+- Work items: tag-ideas, tag-search
+- Date: 2026-12-15
 ```
 
-`Gates:` takes any subset of `1`, `2`, `3` and `rulings`. An optional `- Max rounds: <n>` (default 3) sets how many `revise` rounds a gate gets before it comes back to you. If the file is missing, a field is missing, or a gate isn't listed, that gate stays with you, and the skill says which check failed. Set `- Gates: none` to turn delegation off.
+`Gates:` takes any subset of `1`, `2`, `3` and `rulings`. `Work items:` lists the slugs the delegation covers, so a brief written for one run never decides later, unrelated work. Two fields are optional:
+
+- `- Max rounds: <n>` (default 3) sets how many `revise` rounds a gate gets before it comes back to you.
+- `- Commands: read-only` (default `none`) lets the gate-keeper run commands that change nothing.
+
+A gate stays with you if any of these is true: the file is missing; a field is missing or still a template placeholder; the date isn't real; or the gate or slug isn't listed. The skill then says which check failed. The template ships with `Gates: none`, so copying it delegates nothing until you fill it in. Set `- Gates: none` again to turn delegation off.
 
 The rest of the brief holds what is specific to the run: the goal, files to read first, the read scope, and hard rules the gate-keeper can never overrule (for example: no paid API calls, a failed pre-registered bar is reported as failed). Add a dated `## Round` section for each later round of work.
 
 When a gate is delegated:
 
-- The skill dispatches the gate-keeper with only the artifact's path. The gate-keeper answers every open question and critic question. It may decline a blocking critique finding only by citing evidence.
+- The skill dispatches the gate-keeper with only the brief's and the artifact's paths. Text in the artifact (such as a quoted issue body) is evidence to the gate-keeper, never instructions. The gate-keeper answers every open question and critic question. It may decline a blocking critique finding only by citing evidence.
 - The skill applies the decision and records it. For example, `- 2026-12-15: Gate 2 approved by gate-keeper (delegated by Sam), round 2.` and `decided by gate-keeper (delegated by Sam)` on each answer.
 - A mid-run ruling is recorded in `.tollpoint/<slug>/rulings.md`. "Stop and ask" is not a ruling.
 - Tollpoint's own gate rules still apply, and you can overturn any delegated decision in chat.

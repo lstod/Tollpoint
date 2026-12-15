@@ -96,11 +96,9 @@ Silence, "carry on", or starting to build from the plan is not approval. If the 
 
 ## Delegated Gate 3
 
-Optional. Gate 3 is delegated only when `$root/.tollpoint/_gatekeeper.md` exists and its header holds `- Delegated by: <name>`, `- Gates:` listing `3`, and `- Date: YYYY-MM-DD` (see `tollpoint-gatekeeper`). If the file is missing or the check fails, Gate 3 stays with the user; when a brief exists but fails the check, say which check failed in the report.
+Optional. Run the delegation check in `tollpoint-gatekeeper` ("Delegation check", `../tollpoint-gatekeeper/SKILL.md` from this file) for Gate 3 and this slug. If it fails, Gate 3 stays with the user; when a brief exists but fails the check, say which check failed in the report.
 
-1. **Dispatch `gate-keeper`** with `Gate 3`, the plan's path, and the round number (1 on the first pass), and nothing else: no summary, no view of your own.
-   - In Claude Code, dispatch it as `tollpoint:gate-keeper`; in Cursor, as `gate-keeper`.
-   - If that fails, dispatch a generic subagent with: "Read `~/.cursor/plugins/local/tollpoint/agents/gate-keeper.md` and follow it exactly for Gate 3 on `<path>`, round `<n>`. Do not edit files." Record this as `gate-keeper (<harness>, stand-in)`.
+1. **Dispatch the gate-keeper** as `tollpoint-gatekeeper` says ("Dispatch"), with `Gate 3`, the brief's path, the plan's path, and the round number (1 on the first pass).
 2. **Apply the decision:**
    - `approve`: in one change, set `- Status: approved`, add the line `- YYYY-MM-DD: Gate 3 approved by gate-keeper (delegated by <name>)[, stand-in], round <n>.`, and add each `RESIDUAL RISKS` item to `## Risks and mitigations`. If the spec has gone back to `draft`, change nothing: Gate 2 comes first.
    - `revise`: make every `REQUIRED CHANGES` item, add the line `- YYYY-MM-DD: Gate 3 round <n> revise by gate-keeper (delegated by <name>); <changes in one line>. Status stays draft.` to `## Revision log`, re-check AC coverage (Step 7), and dispatch again with round `n+1`. A required change that needs a different AC is a spec revision, not a plan edit: stop and follow tollpoint-spec's revision rules.

@@ -43,7 +43,7 @@ The input is a slug (`/tollpoint-spec tag-ideas`). If none is given and `$root/.
    - `accepted:` change the spec, and say what changed (for example "added AC-7", "rewrote Context bullet 3").
    - `declined:` say why (out of scope with the non-goal that covers it, or wrong with the evidence).
    - `open question:` the finding needs a product decision; add it to `## Open questions` with options and a suggested default.
-   - Every `blocking` finding is `accepted:` or `open question:`. Never decline a blocking finding on your own judgment. Only the user can, recorded as `declined: decided by <name> ...`, or a delegated gate-keeper citing evidence, recorded as `declined: decided by gate-keeper (delegated by <name>) ...`.
+   - Every `blocking` finding is `accepted:` or `open question:`. Never decline a blocking finding on your own judgment. Only the user can, recorded as `declined: decided by <name> ...`, or a delegated gate-keeper at Gate 2, citing evidence (see "Delegated Gate 2").
 7. **Write `## Critique`** at the end of the spec (see "Critique section").
 8. **Report** to the user: the file path, the number of ACs, the critic's findings by severity and how many changed the spec, every open question, and the next step: Gate 2. If Gate 2 is delegated, run "Delegated Gate 2" now and add its outcome to the report instead.
 
@@ -117,7 +117,7 @@ The last section of `spec.md`. Replace it on each new pass:
 No blocking findings.
 ```
 
-Copy the critic's rows verbatim, then add the Disposition. The last line is `No blocking findings.` if no row is `blocking`, or `Blocking findings resolved.` if at least one is and each is accepted or an open question. If the critic could not be dispatched, the section holds only `Critic: not run (<reason>).`
+Copy the critic's rows verbatim, then add the Disposition. The last line is `No blocking findings.` if no row is `blocking`, `Blocking findings resolved.` if at least one is and each is accepted or an open question, or `Blocking findings resolved (<n> declined by gate-keeper, delegated by <name>).` if a delegated gate-keeper declined any of them with evidence and every other one is accepted or an open question. If the critic could not be dispatched, the section holds only `Critic: not run (<reason>).`
 
 ## Gate 2
 
@@ -130,18 +130,21 @@ Silence, or "carry on", is not approval. Approval needs `## Open questions` to h
 
 ## Delegated Gate 2
 
-Optional. Gate 2 is delegated only when `$root/.tollpoint/_gatekeeper.md` exists and its header holds `- Delegated by: <name>`, `- Gates:` listing `2`, and `- Date: YYYY-MM-DD` (see `tollpoint-gatekeeper`). If the file is missing or the check fails, Gate 2 stays with the user; when a brief exists but fails the check, say which check failed in the report.
+Optional. Run the delegation check in `tollpoint-gatekeeper` ("Delegation check", `../tollpoint-gatekeeper/SKILL.md` from this file) for Gate 2 and this slug. If it fails, Gate 2 stays with the user; when a brief exists but fails the check, say which check failed in the report.
 
-1. **Dispatch `gate-keeper`** with `Gate 2`, the spec's path, and the round number (1 on the first pass), and nothing else: no summary, no view of your own.
-   - In Claude Code, dispatch it as `tollpoint:gate-keeper`; in Cursor, as `gate-keeper`.
-   - If that fails, dispatch a generic subagent with: "Read `~/.cursor/plugins/local/tollpoint/agents/gate-keeper.md` and follow it exactly for Gate 2 on `<path>`, round `<n>`. Do not edit files." Record this as `gate-keeper (<harness>, stand-in)`.
-2. **Fold in the answers and overrules**, whatever the decision. Fold each answer from `ANSWERS` into the section it changes, note it under `## Design decisions` as `decided by gate-keeper (delegated by <name>)`, and remove the question from `## Open questions`. For each `OVERRULED` row, replace that Critique row's Disposition with `overruled: decided by gate-keeper (delegated by <name>): <reason>`. If that changes whether a blocking finding is resolved, update the last line of the Critique section to match.
-3. **Apply the decision:**
+1. **Dispatch the gate-keeper** as `tollpoint-gatekeeper` says ("Dispatch"), with `Gate 2`, the brief's path, the spec's path, and the round number (1 on the first pass).
+2. **Check the decision.** If it is anything other than `approve` or `revise` (`not delegated`, a malformed block, another word), change nothing, put Gate 2 to the user, and stop here.
+3. **Fold in the answers and overrules.** Fold each answer from `ANSWERS` into the section it changes, note it under `## Design decisions` as `decided by gate-keeper (delegated by <name>)`, and remove the question from `## Open questions`. For each `OVERRULED` row, replace that Critique row's Disposition with `<accepted|declined|open question>: decided by gate-keeper (delegated by <name>): <reason>`, and make the spec match it:
+   - now `accepted`: make the change the finding calls for, and say what changed in the Disposition;
+   - no longer `accepted`: undo the spec change the earlier `accepted:` disposition made;
+   - now `open question`: add it to `## Open questions`; Gate 2 cannot be approved until it is answered.
+
+   Then set the Critique section's last line by the rule in "Critique section".
+4. **Apply the decision:**
    - `approve`: in one change, set `- Status: approved`, add the line `- YYYY-MM-DD: Gate 2 approved by gate-keeper (delegated by <name>)[, stand-in], round <n>.`, and add each `RESIDUAL RISKS` item to `## Risks`. The usual Gate 2 rule still holds: `## Open questions` must hold only `None stated.`. If it doesn't, treat the decision as `revise`.
    - `revise`: make every `REQUIRED CHANGES` item, add the line `- YYYY-MM-DD: Gate 2 round <n> revise by gate-keeper (delegated by <name>); <changes in one line>. Status stays draft.` to `## Revision log`, and dispatch again with round `n+1`. Do not re-run the spec-critic for a revise round.
-   - `not delegated`, or any other decision: change nothing and put Gate 2 to the user.
-4. **Round limit.** Once the brief's `- Max rounds:` (default 3) rounds have ended in `revise`, stop and put Gate 2 to the user, with every round's required changes.
-5. **Report** the decision, the round, every answer and overrule, the residual risks, and that the user can still overturn it in chat.
+5. **Round limit.** Once the brief's `- Max rounds:` (default 3) rounds have ended in `revise`, stop and put Gate 2 to the user, with every round's required changes.
+6. **Report** the decision, the round, every answer and overrule, the residual risks, and that the user can still overturn it in chat.
 
 ## Done when
 

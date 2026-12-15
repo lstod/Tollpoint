@@ -22,15 +22,32 @@ mkdir -p "$common/info" "$root/.tollpoint"
 grep -qxF '.tollpoint/' "$common/info/exclude" 2>/dev/null || echo '.tollpoint/' >> "$common/info/exclude"
 ```
 
-## The brief is the setting
+## Delegation check
 
-Delegation is on for a gate only when `$brief` exists and its header holds all three of:
+The brief is the setting. `tollpoint-intent`, `tollpoint-spec` and `tollpoint-plan` run this check before each gate, and this skill runs it before each ruling. A gate (`1`, `2`, `3`, or `rulings`) is delegated for work item `<slug>` only when every one of these holds:
 
-- `- Delegated by: <name>`, the person handing over the decision;
-- `- Gates: <list>`, any of `1`, `2`, `3`, `rulings`, comma-separated;
-- `- Date: YYYY-MM-DD`, the day the delegation was written or last changed.
+1. `$brief` exists.
+2. `- Delegated by:` holds a name: the person handing over the decision.
+3. `- Gates:` lists the gate (comma-separated, any of `1`, `2`, `3`, `rulings`).
+4. `- Work items:` lists `<slug>` (comma-separated slugs). A brief covers only the work items it names, so it never decides later, unrelated work.
+5. `- Date:` is a real calendar date, `YYYY-MM-DD`, not in the future.
+6. No header value is still a template placeholder: nothing containing `<...>` or `YYYY`.
 
-An optional `- Max rounds: <n>` sets how many `revise` rounds a delegated gate gets before it goes back to the person (default 3). A missing or empty field, or a gate not in `Gates:`, means that gate is not delegated. The skills that own the gates (`tollpoint-intent`, `tollpoint-spec`, `tollpoint-plan`) run this check themselves before each gate.
+Two header fields are optional:
+
+- `- Max rounds: <n>`, a positive whole number: how many `revise` rounds a delegated gate gets before it goes back to the person (default 3).
+- `- Commands: none | read-only` (default `none`): whether the gate-keeper may run read-only commands (see "Dispatch").
+
+If any check fails, the gate is not delegated and stays with the person. When the brief exists but fails, the report names the check that failed. Never fix the header on your own judgment.
+
+## Dispatch
+
+`<agent file>` is `agents/gate-keeper.md` at the plugin root (`../../agents/gate-keeper.md` from this file), as an absolute path; with the local plugin folder install it is `~/.cursor/plugins/local/tollpoint/agents/gate-keeper.md`. Pass the brief's path, what to decide, the artifact's path (or the ruling's questions), and the round number. Pass nothing else: no summary, no view of your own.
+
+- **`Commands: none` (the default).** Dispatch the read-only agent: `tollpoint:gate-keeper` in Claude Code, `gate-keeper` in Cursor. If that fails, dispatch a generic read-only subagent with: "Read `<agent file>` and follow it exactly for `<gate>` on `<path>`, brief `<brief>`, round `<n>`. Do not edit files or run commands." Record this as `stand-in`.
+- **`Commands: read-only`.** The named agent has no shell, so dispatch a generic subagent that can run commands, with: "Read `<agent file>` and follow it exactly for `<gate>` on `<path>`, brief `<brief>`, round `<n>`. The brief allows read-only commands. Do not edit files, and run nothing that changes state." Record this as `commands`.
+
+Where a gate's record line shows `[, stand-in]`, write `, stand-in` or `, commands` for those dispatches, and nothing for the named agent.
 
 ## Set up delegation
 
@@ -39,13 +56,15 @@ When the user asks to delegate gates:
 1. **Ask, once**, in one message, for anything the request leaves open:
    - their name, as it should appear in `Delegated by:`;
    - which gates to delegate (suggest `1, 2, 3, rulings`);
+   - which work items (slugs) the delegation covers;
+   - whether the gate-keeper may run read-only commands (default: no);
    - the hard rules the gate-keeper can never overrule (for example: no paid API calls, never read `other-repo/`, a failed pre-registered bar is reported as failed, a one-day cap);
    - files to read before the artifact, and the read scope, if not just this repo;
    - the goal of the run, in a sentence.
 2. **Never invent a hard rule.** Every hard rule traces to something the user said in this session or to a file they pointed at. With none given, the section holds `None stated.`.
 3. **Write `$brief`** from the template at `templates/gatekeeper-brief.md` at the plugin root (`../../templates/gatekeeper-brief.md` from this file; with the local plugin folder install, `~/.cursor/plugins/local/tollpoint/templates/gatekeeper-brief.md`). Fill the header, remove the guidance lines, and keep every heading. Leave out the `## Round` section unless the user describes a round.
-4. **If `$brief` already exists**, never overwrite it. Show what would change and update it in place: a new round goes in a new dated `## Round <n> (<topic>), from YYYY-MM-DD` section at the end; a change to `Gates:` or `Delegated by:` also updates `Date:`.
-5. **Report**: the brief's path, the gates now delegated, the hard rules as written, and that each delegated gate will be decided by the gate-keeper and recorded as "decided by gate-keeper (delegated by <name>)".
+4. **If `$brief` already exists**, never overwrite it. Show what would change and update it in place: a new round goes in a new dated `## Round <n> (<topic>), from YYYY-MM-DD` section at the end; a change to `Delegated by:`, `Gates:`, `Work items:` or `Commands:` also updates `Date:`.
+5. **Report**: the brief's path, the gates and work items now delegated, whether commands are allowed, the hard rules as written, and that each delegated gate will be decided by the gate-keeper and recorded as "decided by gate-keeper (delegated by <name>)".
 
 ## Turn off delegation
 
@@ -55,11 +74,9 @@ When the user asks to stop delegating, set `- Gates: none` and update `Date:`. D
 
 Use this during a build, when something needs a decision the spec and plan don't settle: a check failed, a pre-registered bar failed, a figure didn't reproduce, or two tasks conflict.
 
-1. **Check delegation.** `Gates:` must list `rulings`. If it doesn't, put the question to the user in chat instead and stop here.
+1. **Check delegation** ("Delegation check") for `rulings` and the work item's slug. If it fails, put the question to the user in chat instead and stop here.
 2. **Write the question down** before dispatching: a numbered list, each with lettered options and the evidence so far (file paths, command output, the failing check). Include the option you would take and why, as one option among the others, not as a recommendation.
-3. **Dispatch `gate-keeper`** with: `ruling`, the work folder path, and the numbered questions. Do not summarize the spec or argue for an option beyond the evidence.
-   - In Claude Code, dispatch it as `tollpoint:gate-keeper`; in Cursor, as `gate-keeper`.
-   - If that fails, dispatch a generic subagent with: "Read `~/.cursor/plugins/local/tollpoint/agents/gate-keeper.md` and follow it exactly, for a ruling in `<work folder>`. Do not edit files." Record this as `gate-keeper (<harness>, stand-in)`.
+3. **Dispatch the gate-keeper** as "Dispatch" says, with `ruling`, the brief's path, the work folder path, and the numbered questions. Do not summarize the spec or argue for an option beyond the evidence.
 4. **If it returns `DECISION: not delegated`**, put the question to the user in chat.
 5. **Record it** in `.tollpoint/<slug>/rulings.md` (create it with `# Rulings: <slug>` as line 1), appending:
 
@@ -82,7 +99,7 @@ Use this during a build, when something needs a decision the spec and plan don't
 
 - The gate-keeper decides; this skill never decides a gate or a ruling itself, and never rewrites the gate-keeper's decision block.
 - "Stop and ask" is not a ruling. If the gate-keeper returns one anyway, put the question to the user.
-- A brief that fails the header check delegates nothing. Say which check failed; do not fix the header on your own judgment.
+- A brief that fails the delegation check delegates nothing. Say which check failed; do not fix the header on your own judgment.
 
 ## Done when
 

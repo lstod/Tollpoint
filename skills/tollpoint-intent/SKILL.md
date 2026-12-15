@@ -117,11 +117,9 @@ Before recording an accept, every intent critic question needs an answer from th
 
 ## Delegated Gate 1
 
-Optional. Gate 1 is delegated only when `$root/.tollpoint/_gatekeeper.md` exists and its header holds `- Delegated by: <name>`, `- Gates:` listing `1`, and `- Date: YYYY-MM-DD` (see `tollpoint-gatekeeper`). If the file is missing or the check fails, Gate 1 stays with the user; when a brief exists but fails the check, say which check failed in the report.
+Optional. Run the delegation check in `tollpoint-gatekeeper` ("Delegation check", `../tollpoint-gatekeeper/SKILL.md` from this file) for Gate 1 and this slug. If it fails, Gate 1 stays with the user; when a brief exists but fails the check, say which check failed in the report.
 
-1. **Dispatch `gate-keeper`** with `Gate 1` and the intent's path, and nothing else: no summary, no view of your own.
-   - In Claude Code, dispatch it as `tollpoint:gate-keeper`; in Cursor, as `gate-keeper`.
-   - If that fails, dispatch a generic subagent with: "Read `~/.cursor/plugins/local/tollpoint/agents/gate-keeper.md` and follow it exactly for Gate 1 on `<path>`. Do not edit files." Record this as `gate-keeper (<harness>, stand-in)`.
+1. **Dispatch the gate-keeper** as `tollpoint-gatekeeper` says ("Dispatch"), with `Gate 1`, the brief's path and the intent's path.
 2. **Apply the decision** in one change:
    - `accept`: record each answer from `ANSWERS` inline under its question as `Answer (gate-keeper, delegated by <name>): <option> | <reason>`. Set `Status: accepted`. Append a `## Revision (YYYY-MM-DD)` section that starts `Gate 1 accepted by gate-keeper (delegated by <name>)[, stand-in].`, then folds in every answer that changes the Proposed outcome, Constraints, or Out of scope, then lists the `RESIDUAL RISKS`.
    - `reject`: set `Status: rejected` and append a `## Revision (YYYY-MM-DD)` section that starts `Gate 1 rejected by gate-keeper (delegated by <name>)[, stand-in].` with its reason.
