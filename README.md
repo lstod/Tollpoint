@@ -44,6 +44,8 @@ Each of the three design stages writes nothing until the previous gate has passe
 
 All four agents are read-only. In Claude Code, `tools: Read, Grep, Glob` enforces this. In Cursor, `readonly: true` is advisory only, so the agents' own instructions are what keep them read-only. One exception is opt-in: a brief with `- Commands: read-only` has the gate-keeper's instructions run by a generic subagent with a shell, so it can run commands that change nothing. Its instructions are then the only thing keeping it read-only.
 
+Known gap, not yet addressed: `read-only` still allows test runs that write only to a scratch directory. The gate-keeper can't confirm that before running them. A test suite runs whatever code is in the repo and may write caches or coverage files into it, and the gate-keeper also reads untrusted text, such as an issue body quoted in an intent. Leave `Commands` at `none` unless you trust the repo's tests.
+
 ## Delegating gates (optional)
 
 By default nothing is delegated. To let a run continue without stopping for you, write a brief at `.tollpoint/_gatekeeper.md`, with `tollpoint-gatekeeper` or by hand from [`templates/gatekeeper-brief.md`](templates/gatekeeper-brief.md). The brief is the setting. Its header must hold these four fields, filled in:
