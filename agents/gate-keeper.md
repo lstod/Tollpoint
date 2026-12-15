@@ -82,7 +82,7 @@ RESIDUAL RISKS:
 - <risk worth recording, or "none">
 ```
 
-`ANSWERS` lists every open question, intent-critic question and ruling question, or `- none` if there are none. `REQUIRED CHANGES` is omitted for `accept`, `reject` and `approve`.
+`ANSWERS` lists every open question, intent-critic question and ruling question, or `- none` if there are none. `Q<n>` uses the question's own number in the artifact (or in the caller's ruling list), so the caller can check that none is missing. `REQUIRED CHANGES` is omitted for `accept`, `reject` and `approve`.
 
 ## Enforcement note
 

@@ -120,11 +120,12 @@ Before recording an accept, every intent critic question needs an answer from th
 Optional. Run the delegation check in `tollpoint-gatekeeper` ("Delegation check", `../tollpoint-gatekeeper/SKILL.md` from this file) for Gate 1 and this slug. If it fails, Gate 1 stays with the user; when a brief exists but fails the check, say which check failed in the report.
 
 1. **Dispatch the gate-keeper** as `tollpoint-gatekeeper` says ("Dispatch"), with `Gate 1`, the brief's path and the intent's path.
-2. **Apply the decision** in one change:
+2. **Check the answers before an accept.** Every numbered item in `## Open questions`, including each `Intent critic, ...` question, needs a `Q<n>` line in `ANSWERS` with the same number. If any is missing, change nothing and put Gate 1 to the user, naming the unanswered questions. This is the same rule a Gate 1 decided in chat follows.
+3. **Apply the decision** in one change:
    - `accept`: record each answer from `ANSWERS` inline under its question as `Answer (gate-keeper, delegated by <name>): <option> | <reason>`. Set `Status: accepted`. Append a `## Revision (YYYY-MM-DD)` section that starts `Gate 1 accepted by gate-keeper (delegated by <name>)[, stand-in].`, then folds in every answer that changes the Proposed outcome, Constraints, or Out of scope, then lists the `RESIDUAL RISKS`.
    - `reject`: set `Status: rejected` and append a `## Revision (YYYY-MM-DD)` section that starts `Gate 1 rejected by gate-keeper (delegated by <name>)[, stand-in].` with its reason.
    - `not delegated`, or any other decision: change nothing and put Gate 1 to the user.
-3. **Report** the decision, every answer, the residual risks, and that the user can still overturn it: a Gate 1 the user decides in chat replaces the delegated one, recorded as a new `## Revision` section.
+4. **Report** the decision, every answer, the residual risks, and that the user can still overturn it: a Gate 1 the user decides in chat replaces the delegated one, recorded as a new `## Revision` section.
 
 ## Done when
 
