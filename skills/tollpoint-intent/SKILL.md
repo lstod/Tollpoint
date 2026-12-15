@@ -1,11 +1,11 @@
 ---
 name: tollpoint-intent
-description: Captures an idea, issue, or incident as a local .tollpoint/<slug>/intent.md, adds the intent-critic's questions to a medium or high risk intent, and records Gate 1 (accept or reject) when the user decides in chat. Use when the user has a new idea, says 'new intent', brings an issue into the workflow, says critique the intent, or accepts or rejects an intent.
+description: Captures an idea, issue, or incident as a local .tollpoint/<slug>/intent.md, adds the intent-critic's questions to a medium or high risk intent, and records Gate 1 (accept or reject) when the user decides in chat, or dispatches the gate-keeper when Gate 1 is delegated in .tollpoint/_gatekeeper.md. Use when the user has a new idea, says 'new intent', brings an issue into the workflow, says critique the intent, or accepts or rejects an intent.
 ---
 
 # tollpoint-intent
 
-Stage 1 of Tollpoint. Reads an idea, a GitHub issue, or an incident note and writes `.tollpoint/<slug>/intent.md`. Gate 1 (accept or reject) belongs to the person in the chat, never to this skill. Nothing here is committed.
+Stage 1 of Tollpoint. Reads an idea, a GitHub issue, or an incident note and writes `.tollpoint/<slug>/intent.md`. Gate 1 (accept or reject) belongs to the person in the chat, or to the gate-keeper they delegated it to in writing (see "Delegated Gate 1"), never to this skill. Nothing here is committed.
 
 ## Work folder
 
@@ -37,7 +37,7 @@ Accept any of:
 - **Never invent requirements.** Every statement in the intent must trace to the input or to an answer the originator gave in this session. If a section would need a guess, write the question under `## Open questions` instead.
 - An intent says what and why, not how. No acceptance criteria (that is the spec), no designs, no file lists (that is the plan).
 - The slug is the ID: two to four kebab-case words from the title. If `.tollpoint/<slug>/` already exists, update that intent rather than creating a second one.
-- Do not set `Status: accepted` or `rejected` unless the user gives that decision explicitly in this session (see "Gate 1").
+- Do not set `Status: accepted` or `rejected` unless the user gives that decision explicitly in this session (see "Gate 1"), or a delegated gate-keeper returns it (see "Delegated Gate 1").
 - An intent whose status is `accepted` or `rejected` is never rewritten. Append a dated `## Revision (YYYY-MM-DD)` section instead.
 
 ## Steps
@@ -54,7 +54,7 @@ Accept any of:
    - `Status: draft`.
    - Remove the template's guidance lines; keep every heading. A section with nothing to say gets `None stated.`, never filler.
 6. **Critique** if `Risk:` is `medium` or `high` (see "Critique"). A `low` intent skips it unless the user asks.
-7. **Report** to the user: the file path, the risk and why, every open question, the critic's questions listed apart from the intent's own, the `Intent critic:` line, and the next step: the user accepts or rejects it.
+7. **Report** to the user: the file path, the risk and why, every open question, the critic's questions listed apart from the intent's own, the `Intent critic:` line, and the next step: the user accepts or rejects it. If Gate 1 is delegated, run "Delegated Gate 1" now and add its outcome to the report instead.
 
 ## Template
 
@@ -114,6 +114,19 @@ On request ("critique the intent", "run the intent critic on <slug>"), run this 
 The user reviews the intent in chat and says accept or reject. When they do, set `Status: accepted` or `Status: rejected`, and for a rejection add the reason they gave as a `## Revision (YYYY-MM-DD)` section. Silence, "carry on", or "use the defaults" is not a decision. Until then the intent stays `draft` and no spec is written.
 
 Before recording an accept, every intent critic question needs an answer from the user. A critic question has no default. Record each answer inline under its question; an answer that changes the Proposed outcome, Constraints, or Out of scope also gets a dated `## Revision (YYYY-MM-DD)` section.
+
+## Delegated Gate 1
+
+Optional. Gate 1 is delegated only when `$root/.tollpoint/_gatekeeper.md` exists and its header holds `- Delegated by: <name>`, `- Gates:` listing `1`, and `- Date: YYYY-MM-DD` (see `tollpoint-gatekeeper`). If the file is missing or the check fails, Gate 1 stays with the user; when a brief exists but fails the check, say which check failed in the report.
+
+1. **Dispatch `gate-keeper`** with `Gate 1` and the intent's path, and nothing else: no summary, no view of your own.
+   - In Claude Code, dispatch it as `tollpoint:gate-keeper`; in Cursor, as `gate-keeper`.
+   - If that fails, dispatch a generic subagent with: "Read `~/.cursor/plugins/local/tollpoint/agents/gate-keeper.md` and follow it exactly for Gate 1 on `<path>`. Do not edit files." Record this as `gate-keeper (<harness>, stand-in)`.
+2. **Apply the decision** in one change:
+   - `accept`: record each answer from `ANSWERS` inline under its question as `Answer (gate-keeper, delegated by <name>): <option> | <reason>`. Set `Status: accepted`. Append a `## Revision (YYYY-MM-DD)` section that starts `Gate 1 accepted by gate-keeper (delegated by <name>)[, stand-in].`, then folds in every answer that changes the Proposed outcome, Constraints, or Out of scope, then lists the `RESIDUAL RISKS`.
+   - `reject`: set `Status: rejected` and append a `## Revision (YYYY-MM-DD)` section that starts `Gate 1 rejected by gate-keeper (delegated by <name>)[, stand-in].` with its reason.
+   - `not delegated`, or any other decision: change nothing and put Gate 1 to the user.
+3. **Report** the decision, every answer, the residual risks, and that the user can still overturn it: a Gate 1 the user decides in chat replaces the delegated one, recorded as a new `## Revision` section.
 
 ## Done when
 
